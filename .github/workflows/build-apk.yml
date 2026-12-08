@@ -1,0 +1,41 @@
+name: Build ArrowEscape APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract Unity Project
+        run: |
+          mkdir -p /tmp/unityproject
+          unzip -o "ArrowEscape_UnityProject (2).zip" -d /tmp/unityproject
+          PROJECT=$(find /tmp/unityproject -type d -name Assets | head -1)
+          if [ -z "$PROJECT" ]; then
+            echo "Unity Assets folder not found"
+            exit 1
+          fi
+          cp -r "$(dirname "$PROJECT")"/. .
+
+      - name: Build Android APK
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: Android
+          unityVersion: 2022.3.20f1
+          buildMethod: ArrowEscape.EditorTools.BuildTools.BuildApkCI
+          allowDirtyBuild: true
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArrowEscape-APK
+          path: Builds/ArrowEscape.apk
